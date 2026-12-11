@@ -2,6 +2,22 @@
 
 本文档面向本项目的维护者，收录模型额度、写作规则和验收测试的细节。安装、配置和日常使用见 [README](../README.md)。
 
+## 提交前检查
+
+仓库带有提交前检查脚本 `.githooks/pre-commit`。每个克隆执行一次下面的命令启用：
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+启用后，提交时遇到以下情况会被拒绝：
+
+- 暂存了 `.env` 及其变体（`.env.example` 模板除外）、`newbook.txt`、`data/` 下的小说目录、`output/`、`sensitive_words.txt`，或 `.claude/`、`.trae/`、`.codex/` 等工具目录。
+- 新增内容里出现 `sk-` 开头的 32 位密钥。
+- 新增内容里出现 `XXX_API_KEY = 值` 形式、值不少于 12 个字符的赋值。`sk-xxxx` 这类占位符和测试值除外。
+
+这项检查只对本机的提交生效，不能代替 `.gitignore`，也不检查已经推送的内容。
+
 ## 百炼免费额度自动同步
 
 需要已安装并完成控制台登录的百炼 CLI（`bl auth login --console`）。程序通过 `bl usage free --all --console-region cn-beijing --output json` 读取账号额度，不发送模型推理请求。优先使用 PATH 中的 CLI，Windows 兼容 `D:\Tools\bailian-cli\bl.cmd`。

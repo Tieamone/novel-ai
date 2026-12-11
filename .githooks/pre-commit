@@ -1,0 +1,32 @@
+#!/bin/sh
+# 提交前检查：拦截密钥、个人数据和工具文件。
+# 启用方式（每个克隆执行一次）：git config core.hooksPath .githooks
+# 规则说明见 docs/DEVELOPMENT.md 的“提交前检查”。
+
+fail() {
+    printf '\n提交已拦截：%s\n\n%s\n\n%s\n\n' "$1" "$2" "$3" >&2
+    exit 1
+}
+
+# 本次暂存中新增、复制、修改或重命名的文件
+staged=$(git diff --cached --name-only --diff-filter=ACMR -z | tr '\0' '\n')
+
+# 1. 不允许提交的路径；.env.example 是可以提交的模板
+blocked=$(printf '%s\n' "$staged" \
+    | grep -E '(^|/)\.env($|\.)|(^|/)\.claude/|(^|/)\.trae/|(^|/)\.codex/|^newbook\.txt$|^data/[^/]+/|^output/|^sensitive_words\.txt$' \
+    | grep -Ev '\.env\.example$')
+if [ -n "$blocked" ]; then
+    fail "以下文件属于密钥、个人数据或工具文件，不应提交。" "$blocked" "这些文件应保留在本机。详见 docs/DEVELOPMENT.md 的“提交前检查”。"
+fi
+
+# 2. 新增内容中的密钥；占位符和测试值不算
+added=$(git diff --cached -U0 --no-color | grep -E '^\+' | grep -Ev '^\+\+\+')
+if printf '%s\n' "$added" | grep -Eq 'sk-[0-9a-fA-F]{32}'; then
+    fail "新增内容里出现了 sk- 开头的 32 位密钥。" "请改为从 .env 读取，不要把密钥写进仓库。" "详见 docs/DEVELOPMENT.md 的“提交前检查”。"
+fi
+suspicious=$(printf '%s\n' "$added" \
+    | grep -E "API_KEY[A-Za-z0-9_\"' )]*[=:][ ]*[\"']?[A-Za-z0-9_-]{12,}" \
+    | grep -Ev 'xxxx|XXXX|your|YOUR|placeholder|local-test-value')
+if [ -n "$suspicious" ]; then
+    fail "新增内容里出现了疑似真实的 API 密钥赋值。" "请改为从 .env 读取，不要把密钥写进仓库。" "详见 docs/DEVELOPMENT.md 的“提交前检查”。"
+fi

@@ -33,6 +33,7 @@ novel-ai/
 ├── sensitive_words.txt        # 敏感词列表（导出时替换）
 ├── newbook_template.txt       # 文本导入模板
 ├── newbook.txt                # 个人填写的导入内容，不提交
+├── .githooks/                # 提交前检查脚本
 ├── core/
 │   ├── api_client.py          # AI API 统一调用层（950+ 行）
 │   ├── writer.py              # 章节写作模块（1650+ 行）
@@ -860,6 +861,7 @@ _recover_review_failed(novel_name)       # [main.py:L727]
 - [x] 伏笔健康度报告
 - [x] 断点管理与异常恢复
 - [x] 开源规范化：MIT 许可证、README 按开源惯例重写、开发细节迁入 `docs/DEVELOPMENT.md`
+- [x] 仓库内容规范：个人数据与工具文件停止跟踪并忽略，新增提交前检查
 
 ### 待办事项
 - [ ] **P0 — 安全与稳定性**

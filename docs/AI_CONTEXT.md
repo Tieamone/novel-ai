@@ -5,9 +5,19 @@
 ## 当前上下文
 
 **时间**: 2026-12-11
-**任务**: 开源规范化（MIT 许可证、README 重写、开发细节迁入 DEVELOPMENT.md）。此前的写作流程发布范围、测试证据和已知边界见 [审查报告](REVIEW_REPORT_2026-11-16.md)。下方日期条目为历史记录，不代表当前待办。
+**任务**: 开源规范化和仓库内容规范（MIT 许可证、README 重写；停止跟踪个人数据、提交前检查、历史清理）。此前的写作流程发布范围、测试证据和已知边界见 [审查报告](REVIEW_REPORT_2026-11-16.md)。下方日期条目为历史记录，不代表当前待办。
 
 ## 本次完成的工作
+
+### 2026-12-11 (2): 仓库内容规范与历史清理
+
+- 背景：检查发现公开历史中有一处真实密钥（提交 `aca5b14` 的 `.env.example`，与当前使用的密钥不同）；`main` 上跟踪了三本小说的设定、`newbook.txt`、`.trae/specs` 和 `.claude/settings.local.json`；历史里还有 4 本小说的章节正文。
+- 忽略规则：`.gitignore` 新增 `.claude/`、`.trae/`、`.codex/`、`newbook.txt` 和 `data/*`，保留 `custom_models*.json`。
+- 停止跟踪：用 `git rm --cached` 移除上述个人数据和工具文件，本机文件保留。
+- 提交前检查：新增 `.githooks/pre-commit`，拦截 `.env` 及其变体（`.env.example` 除外）、个人数据路径和工具目录，以及新增内容中的 `sk-` 32 位密钥和 `XXX_API_KEY=` 形式的赋值（占位符和测试值除外）。每个克隆需执行一次 `git config core.hooksPath .githooks`。
+- 历史清理：在临时镜像副本中用 git-filter-repo 改写全部历史，把密钥替换为 `sk-REDACTED`，并从历史中移除 `output/`、`sensitive_words.txt`、`newbook.txt`、`.claude/`、`.trae/` 和 `data/` 下除模型配置以外的内容。改写后强制推送全部远程分支，所有提交编号已变化。
+- 决策：用户确认执行以上四项，包括改写历史。
+- 待用户处理：到百炼控制台确认旧密钥已作废。已合并的合并请求引用和 GitHub 缓存仍可能通过旧提交编号访问改写前的内容，需要彻底清除时联系 GitHub 支持。其他克隆需要重新克隆。
 
 ### 2026-12-11: 开源规范化（MIT 许可证 + README 重写）
 
