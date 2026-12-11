@@ -1,77 +1,167 @@
 # novel-ai
 
-本仓库为本地 AI 网文写作自动化系统，提供命令行和浏览器工作台。
+![Python](https://img.shields.io/badge/Python-3.10-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
+![最后提交](https://img.shields.io/github/last-commit/Tieamone/novel-ai)
 
-快速说明：
+本地运行的 AI 网文写作系统。只需提供小说名称、类型、关键词和少量人名，就能自动完成从策划、写作、审稿到章节导出的整个流程，提供命令行和浏览器工作台两种使用方式。
 
-- 浏览器工作台：`python main.py`
-- 命令行菜单：`python main.py --cli`
-- 核心模块目录：`core/`（包括 `api_client.py`、`planner.py`、`writer.py`、`reviewer.py`、`memory_manager.py`、`db.py`、`exporter.py`）
-- 数据目录：`data/`（每本小说一个子目录）
-- 导出目录：`output/`
+## 项目简介
 
-最新变更请参阅 `CHANGELOG.md`。
+写一部长篇网文，需要反复进行策划、写作和检查。novel-ai 把这些步骤串成一条流水线：程序在本机运行，每本小说的数据保存在本地 SQLite 数据库中；生成文本时需要联网调用阿里百炼或小米 Mimo 的模型接口。
 
-## 浏览器工作台
+| 阶段 | 做什么 |
+| --- | --- |
+| 策划 | 生成总大纲、世界观、人物档案和每章的任务卡，并规划全书的伏笔 |
+| 写作 | 按任务卡逐章写作，参考前文摘要、人物状态和本章要处理的伏笔 |
+| 审稿 | 责任编辑检查剧情与伏笔，读者视角评价可读性，两关都通过才定稿 |
+| 导出 | 清理定稿章节中的格式残留，按章导出为 txt 文件 |
 
-首次使用时，在项目目录打开 PowerShell，安装工作台依赖并构建前端。使用本机已安装的 Node.js 运行以下命令。
+## 功能特性
+
+- **全流程自动写作**：生成大纲、世界观、人物档案和章节任务卡，再逐章写作并导出。
+- **双重审稿**：责任编辑审稿和读者视角审稿都通过后才定稿，未通过时自动修改重写。
+- **大纲伏笔管理**：预先规划伏笔，按章节安排埋入和兑现，并跟踪状态。
+- **长篇记忆**：自动保存章节摘要，章节增多后自动压缩，保证前后连贯。
+- **断点恢复**：写作中断后可以从异常章节继续，不必从头再来。
+- **多种写作风格**：内置 9 种预设风格，也可以自定义。
+- **多模型支持**：可使用阿里百炼和小米 Mimo 的模型，并为写作、审稿分别选择模型。
+- **浏览器工作台**：在本机浏览器里管理小说、发起生成并查看进度。
+
+## 快速开始
+
+### 环境要求
+
+- Windows，Python 3.10，Node.js（构建工作台界面用）
+- 阿里百炼或小米 Mimo 的 API 密钥
+
+### 安装
+
+在 PowerShell 中执行：
 
 ```powershell
+git clone https://github.com/Tieamone/novel-ai.git
+cd novel-ai
+python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements-web.txt
 npm.cmd --prefix web ci
 npm.cmd --prefix web run build
-.\venv\Scripts\python.exe main.py
 ```
 
-日常使用可在 IDE 中直接运行 `main.py`，或执行 `python main.py`，默认自动打开 [本机工作台](http://127.0.0.1:8765)。Windows 下如果系统 Python 启动时发现项目已有 `venv`，会自动使用其中的解释器。端口占用时可追加 `--port 8766`，手动打开时可追加 `--no-browser`。`run_workbench.cmd` 也可作为快捷入口使用。
+只用命令行时，安装 `requirements.txt` 即可，不需要 Node.js 和 npm 命令：
 
-工作台读取与 CLI 相同的小说库和模型密钥。生成、审稿和策划在本机后台任务中执行，右下角可查看进度、提交确认或请求停止。浏览器刷新后可重新接入正在运行的任务。同步模型请求结束后，任务才会在检查点停止。需要停止服务时，先停止正在执行的任务，等状态更新后再在启动窗口按 Ctrl+C。
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-可用操作见 [工作台菜单与验收说明](docs/WORKBENCH.md)。
+### 配置密钥
 
-## 百炼免费额度自动同步
+复制 `.env.example` 为 `.env`，等号后直接填入密钥，不加引号。用到哪个服务商就填哪个：
 
-需要已安装并完成控制台登录的百炼 CLI（`bl auth login --console`）。程序通过 `bl usage free --all --console-region cn-beijing --output json` 读取账号额度，不发送模型推理请求。优先使用 PATH 中的 CLI，Windows 兼容 `D:\Tools\bailian-cli\bl.cmd`。
+```
+DASHSCOPE_API_KEY=sk-你的密钥
+MIMO_API_KEY=你的密钥
+```
 
-- 启动程序、进入网页“模型与费用”或 CLI 模型菜单时，检查上次成功同步时间。无缓存或超过 24 小时才自动查询；关闭程序期间不运行后台任务。关闭三天后再启动会刷新，当天短时间重开使用缓存。
-- 网页点击“立即刷新免费额度”，CLI 输入 `R`，可随时强制更新。查询最多等待 30 秒。
-- 额度保存到 `data/model_quota_cache.json`，候选列表只保留 CLI 返回的 Text 类型、剩余额度大于 0 且未过期的模型。`custom_models.json` 只为匹配的模型补充参数，不再增加候选，MiMo 和旧静态模型不会出现在列表中。
-- 显示剩余额度、到期日期和用完即停状态；已耗尽、已过期或不在 CLI 结果中的模型移出候选；没有可用快照时列表为空。额度日期按北京时间判断，当日到期的精确时刻以平台为准。
-- 查询失败保留上次成功快照和时间，并提示错误。登录失效时重新执行登录命令，再手动刷新。
-- 刷新只更新候选列表，不自动切换当前模型；当前配置被移出候选时，页面要求重新选择并保存，不改写 config.yaml 或平台开关。实际调用兼容性仍通过“验证并保存”检查。余额为快照，不能替代平台“用完即停”。请使用与项目 API Key 相同账号的控制台登录。
+`.env` 已被 Git 忽略，不会提交到仓库。
 
-CLI 登录配置由官方工具管理，默认位于用户目录 `.bailian`，不复制到项目。额度缓存不提交 Git。本次会话费用仍沿用原有估算逻辑，额度同步不代表对实际账单的核验。
+### 启动
 
-## 模型密钥与离线测试
+```powershell
+.\venv\Scripts\python.exe main.py          # 浏览器工作台
+.\venv\Scripts\python.exe main.py --cli    # 命令行
+```
 
-复制 `.env.example` 为 `.env`，按实际使用的服务商填入 `DASHSCOPE_API_KEY` 或 `MIMO_API_KEY`。密钥文件不进入 Git。
+## 使用说明
 
-项目现有测试也支持标准库 unittest。在安装了 pytest 的开发环境，`python -m pytest` 默认只收集 `tests/`，并在测试期间断开 Python 网络连接。根目录 `test_mimo_models.py` 是真实模型连通检查，需要显式运行，可能产生费用。
+### 命令行
 
-写作记忆使用目标章之前的阶段摘要和所有尚未压缩的逐章摘要。旧动态伏笔提示最多 8 条，仅供体检与策划参考，不再自动变成本章执行任务。作者、节拍与审稿以本章大纲伏笔安排为准；允许无伏笔任务。审核默认失败后停止，可在 `config.yaml` 使用 `force_and_flag` 继续生成内容未达标的章节。强制通过正文会参与后续记忆。
+`python main.py --cli` 进入主菜单，可以新建小说、继续已有小说、删除小说和配置模型。
 
-### 写作方向与旧书兼容
+新建小说有两种方式：按向导依次输入信息，或者填写 `newbook.txt` 后导入。策划完成后进入章节菜单，常用操作包括：
 
-常规流程可以一句带过。关键判断要写出人物观察到了什么、为何改变行动。交涉场面写出真正影响选择的回应，独处场面可以通过尝试和反馈推进。双审在已有的可读性评分中检查这些转折。若通篇只有结果概述，审稿应引用正文并指出需要展开的一处场景。
+- 自动生成下一章，或批量生成
+- 导出所有已审核章节
+- 查看和手动编辑章节任务卡
+- 管理大纲伏笔，查看伏笔健康度
+- 恢复审稿失败的章节，处理异常任务
 
-作者根据本章任务、前情和大纲分配的伏笔写作。埋入章只收到需要呈现的事实，兑现章才收到兑现要求。重写任务卡时保留未被否决的参与者、阻力和章末结果。已有任务卡继续按书中保存的版本执行。
+### 浏览器工作台
 
-《深蓝码头》的同卡首稿、同稿打磨、双审退稿和导出结果见 [2026-11-19 文风验收](docs/NARRATIVE_ACCEPTANCE_2026-11-19.md)。此前的架构改动见 [2026-11-16 审查报告](docs/REVIEW_REPORT_2026-11-16.md)。
+运行 `python main.py` 会启动工作台，并自动打开 [本机工作台](http://127.0.0.1:8765)。端口被占用时可追加 `--port 8766`，不想自动打开浏览器时可追加 `--no-browser`。`run_workbench.cmd` 也可以作为快捷入口。
 
-默认写作目标约 3500 字，上限 4000 字。低于建议字数只提示，完整短章可以通过。超出上限 100 字以内时，尝试删除一个可唯一定位的中间冗余段。明显超长的章节按配置的写作目标精简，保留原末句，并核验原稿中的关键事实、判断依据、交涉和章末结果。候选核验失败时保留原稿，超长问题交给现有审稿修订流程。
+工作台与命令行使用同一个小说库和同一份密钥。生成、审稿和策划在本机后台执行，右下角可以查看进度、提交确认或请求停止。浏览器刷新后可以重新接入正在运行的任务。需要停止服务时，先停止正在执行的任务，等状态更新后在启动窗口按 Ctrl+C。
 
-轻量打磨默认关闭。在 `config.yaml` 将 `novel.chapter_polish_enabled` 设为 `true` 可启用。首稿和局部修订共用此开关。开启时只接受能在原文唯一定位的短语替换，候选经过事实核验后才会采用。关闭时直接送审，超长稿仍会先走字数检查。
+Windows 下，使用系统 Python 启动时，如果项目里已有 `venv`，会自动使用其中的解释器。
 
-首稿和修订稿均不按字数自动补写。章节边界按事件判断，完成目标后允许一两句自然收束。若任务止于当场完成一件事，其后的责任追问、任务分派或复查约定已经开启下一事件。主审确认必要事件已完整、尾声全部可删且起点能唯一定位时，程序先删尾再重审，最终正文重新核验伏笔。伏笔变形验收使用固定的角色互换反例，避免把语态变化误算成语义变化。其余类别由生成模型改写，对缺失或结构不合格的类别最多补生成一次。
+工作台各页面对应命令行的哪些功能，见 [工作台说明](docs/WORKBENCH.md)。
 
-正文伏笔确认另做一次批量证据复核。`model.cross_checker.default_model` 为空时用主审并提示同家族。审核通过但埋入未确认，且下一章仍早于兑现章时，埋入延至下一章。
+## 配置说明
 
-验收命令默认只估算请求并输出报告。用户明确批准无人工上限时，可用 `--yes --max-tokens 0`；仍保留用量统计、模型白名单、请求失败中止和百炼额度用完即停检查。
+`config.yaml` 是全局配置文件，分为四节：
 
-~~~powershell
-.\venv\Scripts\python.exe -X utf8 -m tools.acceptance_run --chapters 3
-.\venv\Scripts\python.exe -X utf8 -m tools.acceptance_run --chapters 12
-.\venv\Scripts\python.exe -X utf8 -m tools.foreshadow_metamorphic
-~~~
+| 配置节 | 作用 | 常用配置项 |
+| --- | --- | --- |
+| `model` | 模型选择与接口节点 | `author`、`reviewer`、`reader_reviewer` 分别指定写作、责任编辑和读者视角使用的模型；`api_region` 指定阿里百炼的接入节点，中国大陆使用 `beijing` |
+| `temperature` | 各类任务的生成温度 | 写作、修订、策划等任务分别设置 |
+| `novel` | 写作与审稿规则 | `chapter_word_target` 章节目标字数；`max_retry` 每章最多重试次数；`on_review_exhausted` 审稿不达标时停止还是强制通过；`chapter_polish_enabled` 是否启用轻量打磨 |
+| `paths` | 数据目录 | `data_dir` 保存小说数据，`output_dir` 保存导出的章节 |
 
-真实运行使用 `--yes --max-tokens <总预算>`，并通过 `--cross-checker-model`、`--generator-model` 选择已确认的模型。流水线启用轻量打磨时，还需用 `--pair-model` 指定打磨对照模型。可用 `--author-model`、`--reviewer-model`、`--reader-model` 临时覆盖验收角色。脚本通过新建小说入口生成大纲、宏观伏笔和任务卡，再生成并导出要求的章数。3 章模式按系统支持的最小篇幅策划 10 章，只写前 3 章。报告保存在 `output/acceptance/<时间戳>/`，12 章模式在隔离运行中将压缩阈值降至 6 并保留 2 条逐章摘要。
+## 项目结构
+
+```text
+novel-ai/
+├── main.py               # 程序入口：默认启动工作台，--cli 进入命令行
+├── run_web.py            # 工作台启动脚本
+├── config.yaml           # 全局配置
+├── .env.example          # 密钥配置模板
+├── core/                 # 写作核心：策划、写作、审稿、记忆、导出
+├── workbench/            # 工作台后端接口（Flask）
+├── web/                  # 工作台前端页面（Vue）
+├── tools/                # 验收与维护脚本
+├── tests/                # 离线测试
+├── docs/                 # 项目文档
+├── data/                 # 小说数据，每本小说一个子目录
+└── output/               # 导出的章节文件
+```
+
+## 开发与测试
+
+测试使用模拟的模型响应：
+
+```powershell
+.\venv\Scripts\python.exe -m pip install pytest
+.\venv\Scripts\python.exe -m pytest
+```
+
+`pytest` 运行时会断开网络连接。没有安装 `pytest` 时，可以使用 Python 自带的 `unittest`：
+
+```powershell
+.\venv\Scripts\python.exe -B -m unittest discover -s tests -v
+```
+
+修改前端页面后，运行 `npm.cmd --prefix web run build` 重新构建。根目录的 `test_mimo_models.py` 会调用真实模型，可能产生费用，需要显式运行。
+
+## 相关文档
+
+- [CHANGELOG.md](CHANGELOG.md)：变更日志
+- [工作台说明](docs/WORKBENCH.md)：工作台各页面对应的功能，以及任务和接口
+- [开发说明](docs/DEVELOPMENT.md)：模型额度、写作规则和真实模型验收
+- [项目白皮书](docs/PROJECT_PROFILE.md)：模块接口、数据库表和配置项的详细说明
+
+## 参与贡献
+
+欢迎提交 Issue 和 Pull Request。
+
+- **报告问题**：提交 Issue 时写明现象、复现步骤和 Python 版本。
+- **提交修改**：先 Fork 仓库并新建分支，修改后运行上面的测试命令，再提交 Pull Request 并说明改动内容。
+- **提交信息**：使用中文，并以 `feat:`、`fix:`、`docs:` 等前缀标明改动类型。
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE)。
+
+## 免责声明
+
+- 生成的文本由大模型产生，发布前请自行核实内容，并遵守发布平台的规定。
+- 使用阿里百炼、小米 Mimo 等模型服务时，需要遵守对应平台的服务条款，费用以平台账单为准。

@@ -13,19 +13,21 @@
 | 核心模块数   | 14 个                                                        |
 | 数据库表数   | 11 张                                                        |
 | 主要入口     | `python main.py`（浏览器工作台），`python main.py --cli`（CLI） |
+| 开源许可证   | MIT（见 LICENSE）                                             |
 | 配置管理     | `config.yaml`（YAML 格式，单例缓存加载）                     |
 
 ---
 
 浏览器工作台的安装、菜单映射和验证方式见 [工作台说明](WORKBENCH.md)。
 
-百炼免费额度已接入官方 CLI：启动和进入模型菜单时按上次成功同步时间检查 24 小时缓存，支持手动刷新，不自动切换当前模型。安装和行为说明见 [README](../README.md#百炼免费额度自动同步)。
+百炼免费额度已接入官方 CLI：启动和进入模型菜单时按上次成功同步时间检查 24 小时缓存，支持手动刷新，不自动切换当前模型。安装和行为说明见 [开发说明](DEVELOPMENT.md#百炼免费额度自动同步)。
 
 ## 2. 目录结构
 
 ```
 novel-ai/
 ├── main.py                   # 浏览器与命令行入口，包含 CLI 菜单
+├── LICENSE                   # MIT 开源许可证
 ├── config.yaml                # 全局配置文件
 ├── .env                       # 环境变量（API Key 等）
 ├── sensitive_words.txt        # 敏感词列表（导出时替换）
@@ -59,7 +61,8 @@ novel-ai/
 └── docs/                      # 项目文档
     ├── PROJECT_PROFILE.md      # 项目白皮书（本文件）
     ├── AI_CONTEXT.md           # AI 思维链/记忆体
-    └── AI_ERROR_LOG.md         # 错误知识库
+    ├── AI_ERROR_LOG.md         # 错误知识库
+    └── DEVELOPMENT.md          # 开发说明（模型额度、写作规则、验收测试）
 ```
 
 ---
@@ -855,6 +858,7 @@ _recover_review_failed(novel_name)       # [main.py:L727]
 - [x] 章节摘要自动压缩（阶段摘要合并）
 - [x] 伏笔健康度报告
 - [x] 断点管理与异常恢复
+- [x] 开源规范化：MIT 许可证、README 按开源惯例重写、开发细节迁入 `docs/DEVELOPMENT.md`
 
 ### 待办事项
 - [ ] **P0 — 安全与稳定性**
