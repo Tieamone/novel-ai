@@ -31,7 +31,8 @@ novel-ai/
 ├── config.yaml                # 全局配置文件
 ├── .env                       # 环境变量（API Key 等）
 ├── sensitive_words.txt        # 敏感词列表（导出时替换）
-├── newbook.txt                # 批量导入用小说信息模板
+├── newbook_template.txt       # 文本导入模板
+├── newbook.txt                # 个人填写的导入内容，不提交
 ├── core/
 │   ├── api_client.py          # AI API 统一调用层（950+ 行）
 │   ├── writer.py              # 章节写作模块（1650+ 行）

@@ -50,3 +50,16 @@ node_modules/
 # 本机账号额度快照
 data/model_quota_cache.json
 data/model_quota_cache.tmp
+
+# AI 工具的本机配置与任务文件
+.claude/
+.trae/
+.codex/
+
+# 文本导入用的个人内容（空白模板是 newbook_template.txt）
+newbook.txt
+
+# 小说数据：每本小说一个目录，只跟踪模型配置
+data/*
+!data/custom_models.json
+!data/custom_models_example.json
